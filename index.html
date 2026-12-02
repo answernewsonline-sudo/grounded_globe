@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Answer News Industrial</title>
+<meta name="description" content="Answer News Industrial สื่อเศรษฐกิจและอุตสาหกรรม">
+<link rel="icon" type="image/png" sizes="32x32" href="img/site-icon-32.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;width:100%;overflow:hidden;background:#fff;color:#0b0b0f;font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+
+/* Page */
+.lp{position:relative;height:100vh;height:100dvh;width:100%;overflow:hidden;background:#fff}
+.layer{position:absolute;inset:0;transition:opacity .7s}
+.layer.off{opacity:0}
+
+/* Cover rows drawn with CSS: shown first, and kept if WebGL is unavailable */
+.rows{position:absolute;inset:0;display:flex;flex-direction:column;gap:24px;padding:24px 0}
+.row{flex:1;min-height:0}
+.track{display:flex;height:100%;width:max-content;will-change:transform}
+.track.left{animation:marquee-left var(--dur,90s) linear infinite}
+.track.right{animation:marquee-right var(--dur,90s) linear infinite}
+.cover{height:100%;flex-shrink:0;padding-right:24px}
+.cover img{display:block;height:100%;width:auto;aspect-ratio:480/646;border-radius:6px;background:#f5f5f5;object-fit:cover;box-shadow:0 14px 30px -8px rgba(0,0,0,.35),0 4px 10px -4px rgba(0,0,0,.18)}
+@keyframes marquee-left{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
+@keyframes marquee-right{from{transform:translate3d(-50%,0,0)}to{transform:translate3d(0,0,0)}}
+#gl canvas{display:block;width:100%;height:100%}
+
+/* Logo card and Enter site button: hidden until the globe has fully formed
+   (<html data-globe="assembled">). Shown outright when there is no globe
+   (data-globe="none") and with keyboard focus. On touch screens the globe forms by itself first. */
+.content{position:relative;z-index:10;display:flex;height:100%;flex-direction:column;align-items:center;justify-content:center;gap:32px;padding:0 24px;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .5s ease-out,transform .5s ease-out}
+html[data-globe="assembled"] .content,html[data-globe="none"] .content,.content:focus-within{opacity:1;transform:none;pointer-events:auto}
+.card{border-radius:16px;background:#fff;padding:20px 28px;box-shadow:0 12px 32px -8px rgba(0,0,0,.35),0 2px 8px rgba(0,0,0,.15)}
+.logo-corner{position:fixed;top:20px;left:20px;z-index:20;border-radius:12px;background:#fff;padding:10px 16px;box-shadow:0 8px 20px -6px rgba(0,0,0,.3),0 2px 6px rgba(0,0,0,.12)}
+.logo-corner img{display:block;height:auto;width:clamp(96px,12vw,140px)}
+.card img,.loader img{display:block;height:auto;width:clamp(150px,24.6vw,204px)}
+.enter{display:inline-flex;align-items:center;gap:12px;border-radius:9999px;border:2px solid #fff;background:linear-gradient(to right,#1b365d,#0e52a3);padding:16px 32px;font-size:16px;font-weight:500;line-height:1.5;color:#fff;text-decoration:none;box-shadow:0 8px 20px -4px rgba(0,0,0,.35),0 2px 6px rgba(0,0,0,.2);transition:transform .2s,filter .2s}
+.enter:hover{transform:scale(1.03);filter:brightness(1.1)}
+.enter svg{width:20px;height:20px;transition:transform .2s}
+.enter:hover svg{transform:translateX(4px)}
+.enter:focus-visible{outline:none;box-shadow:0 0 0 2px #fff,0 0 0 4px #0e52a3}
+
+/* Loading screen */
+.loader{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;background:#fff;transition:opacity .7s}
+.loader.done{opacity:0;pointer-events:none}
+.bar{height:4px;width:192px;overflow:hidden;border-radius:9999px;background:#e5e5e5}
+.bar i{display:block;height:100%;width:0;border-radius:9999px;background:linear-gradient(to right,#1b365d,#0e52a3);transition:width .3s ease-out}
+.loader p{font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:#737373;font-variant-numeric:tabular-nums}
+
+@media (prefers-reduced-motion:reduce){.track{animation:none!important}.content{transition:none}}
+
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.js"
+  }
+}
+</script>
+</head>
+<body>
+<main class="lp">
+  <div id="rows" class="layer" aria-hidden="true"></div>
+  <div id="gl" class="layer off" aria-hidden="true"></div>
+  <div class="logo-corner">
+    <img src="img/logo-online.svg" alt="Answer News Industrial Online News" width="7861" height="3594" decoding="async" draggable="false">
+  </div>
+  <div class="content">
+    <a class="enter" href="/index.html">
+      Enter site
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+    </a>
+  </div>
+</main>
+
+<div id="loader" class="loader" role="status" aria-live="polite" aria-label="Loading 0%">
+  <img src="img/logo-online.svg" alt="" width="7861" height="3594">
+  <div class="bar"><i id="bar"></i></div>
+  <p id="pct">Loading 0%</p>
+</div>
+
+<script>
+/* Page setup: CSS cover rows, loading screen, and the hand-off to the WebGL globe. */
+(function () {
+  // Covers and logo are served from this folder (covers/, img/).
+  var BASE = './';
+  var COVERS = [];
+  for (var i = 1; i <= 30; i++) COVERS.push(BASE + 'covers/cover-' + (i < 10 ? '0' : '') + i + '.webp');
+  // Each row starts at a different cover and alternates direction;
+  // duration = seconds to move by PER_ROW covers.
+  var ROWS = [
+    { offset: 0, dir: -1, dur: 90 },
+    { offset: 15, dir: 1, dur: 105 },
+    { offset: 7, dir: -1, dur: 95 },
+    { offset: 22, dir: 1, dur: 110 }
+  ];
+  var PER_ROW = 15;
+  var LOADING_TIMEOUT = 15000;
+  var root = document.documentElement;
+
+  // CSS rows (each row holds its covers twice so it loops at -50%).
+  var rowsEl = document.getElementById('rows');
+  var html = '<div class="rows">';
+  ROWS.forEach(function (row) {
+    html += '<div class="row"><div class="track ' + (row.dir < 0 ? 'left' : 'right') + '" style="--dur:' + row.dur + 's">';
+    for (var k = 0; k < PER_ROW * 2; k++) {
+      var src = COVERS[(row.offset + (k % PER_ROW)) % COVERS.length];
+      html += '<div class="cover"><img src="' + src + '" alt="" width="480" height="646" decoding="async" draggable="false"></div>';
+    }
+    html += '</div></div>';
+  });
+  rowsEl.innerHTML = html + '</div>';
+
+  var webgl = false;
+  try {
+    var c = document.createElement('canvas');
+    webgl = !!(c.getContext('webgl2') || c.getContext('webgl'));
+  } catch (e) {}
+
+  // Loading screen: waits for the covers and logo, and for the globe's first frame.
+  var assets = COVERS.concat(['img/logo-online.svg']);
+  var loaded = 0;
+  var sceneDone = !webgl;
+  var finished = false;
+  var loaderEl = document.getElementById('loader');
+  var barEl = document.getElementById('bar');
+  var pctEl = document.getElementById('pct');
+
+  function noGlobe() {
+    if (!root.dataset.globe) root.dataset.globe = 'none';
+  }
+  if (!webgl) noGlobe();
+
+  function update() {
+    var complete = finished || (loaded >= assets.length && sceneDone);
+    var pct = complete ? 100 : Math.min(99, Math.round((loaded / assets.length) * 90 + (sceneDone ? 10 : 0)));
+    barEl.style.width = pct + '%';
+    pctEl.textContent = 'Loading ' + pct + '%';
+    loaderEl.setAttribute('aria-label', 'Loading ' + pct + '%');
+    if (complete && !loaderEl.classList.contains('done')) {
+      loaderEl.classList.add('done');
+      setTimeout(function () { loaderEl.remove(); }, 800);
+    }
+  }
+  assets.forEach(function (src) {
+    var img = new Image();
+    img.onload = img.onerror = function () { loaded += 1; update(); };
+    img.src = src;
+  });
+  // Never keep visitors waiting longer than the cap; without a globe by then,
+  // show the logo card and button outright.
+  setTimeout(function () {
+    if (!sceneDone) noGlobe();
+    finished = true;
+    update();
+  }, LOADING_TIMEOUT);
+
+  window.LP = {
+    webgl: webgl,
+    covers: COVERS,
+    rows: ROWS,
+    perRow: PER_ROW,
+    // Called by the globe after its first frame: fade the WebGL rows in over
+    // the CSS rows, then remove the CSS rows so their animations stop.
+    ready: function () {
+      sceneDone = true;
+      document.getElementById('gl').classList.remove('off');
+      rowsEl.classList.add('off');
+      setTimeout(function () { rowsEl.remove(); }, 900);
+      update();
+    },
+    fail: function () {
+      sceneDone = true;
+      noGlobe();
+      update();
+    }
+  };
+  update();
+})();
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+const LP = window.LP;
+
+// How the effect behaves.
+const IDLE_BEFORE_RELEASE = 1800; // ms without mouse movement before covers return to rows
+const ASSEMBLE_SECONDS = 1.4;
+const RELEASE_SECONDS = 1.8;
+const GLOBE_SIZE = 0.34; // globe radius as a share of the smaller screen side
+const GLOBE_SPIN = 0.25; // radians per second while assembled
+const GRID_COLOR = '#a3a8b0'; // grey floor grid lines on the white page
+const GRID_OPACITY = 0.8;
+const ROW_GAP = 24;
+const COVER_GAP = 24;
+const EDGE_PAD = 24;
+const COVER_ASPECT = 480 / 646;
+const COVER_RADIUS = 6;
+const MIN_CAP_COVERS = 5;
+
+const ROUNDED_BOX = `
+  float roundedBox(vec2 p, vec2 b, float r) {
+    vec2 q = abs(p) - b + r;
+    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+  }
+`;
+
+// Every cover is a subdivided plane drawn in screen pixels. uGather blends
+// each vertex from its flat spot in the row to its cell on the globe, a
+// latitude/longitude patch; the cells cover the sphere edge to edge.
+const COVER_VERTEX = `
+  uniform vec3 uRowPos;
+  uniform vec2 uSize;
+  uniform float uLon;
+  uniform float uLonWidth;
+  uniform vec2 uLat;
+  uniform float uGather;
+  uniform vec3 uGlobeCenter;
+  uniform float uGlobeRadius;
+  uniform mat3 uGlobeRot;
+  uniform float uLift;
+  varying vec2 vUv;
+  varying vec3 vNormal;
+  void main() {
+    vUv = uv;
+    vec3 flatPos = uRowPos + vec3((uv.x - 0.5) * uSize.x, (uv.y - 0.5) * uSize.y, 0.0);
+    float lon = uLon + (uv.x - 0.5) * uLonWidth;
+    float lat = mix(uLat.x, uLat.y, uv.y);
+    vec3 local = vec3(cos(lat) * sin(lon), sin(lat), cos(lat) * cos(lon));
+    vec3 dir = uGlobeRot * local;
+    vec3 globePos = uGlobeCenter + dir * uGlobeRadius;
+    vec3 pos = mix(flatPos, globePos, uGather);
+    pos.z += sin(uGather * 3.14159265) * uLift;
+    vNormal = normalize(mix(vec3(0.0, 0.0, 1.0), dir, uGather));
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+  }
+`;
+
+const COVER_FRAGMENT = `
+  uniform sampler2D uMap;
+  uniform float uGather;
+  uniform vec2 uSize;
+  uniform float uCorner;
+  varying vec2 vUv;
+  varying vec3 vNormal;
+  ${ROUNDED_BOX}
+  void main() {
+    float d = roundedBox((vUv - 0.5) * uSize, uSize * 0.5, uCorner * (1.0 - uGather));
+    if (d > 0.0) discard;
+    bool inside = !gl_FrontFacing;
+    vec4 tex = texture2D(uMap, inside ? vec2(1.0 - vUv.x, vUv.y) : vUv);
+    vec3 n = normalize(vNormal) * (inside ? -1.0 : 1.0);
+    vec3 L = normalize(vec3(-0.45, 0.6, 0.75));
+    vec3 H = normalize(L + vec3(0.0, 0.0, 1.0));
+    float diffuse = max(dot(n, L), 0.0);
+    float spec = pow(max(dot(n, H), 0.0), 40.0);
+    vec3 lit = tex.rgb * (0.5 + 0.6 * diffuse) + spec * 0.22;
+    if (inside) lit = tex.rgb * 0.62;
+    vec3 col = mix(tex.rgb, lit, uGather);
+    gl_FragColor = vec4(col, 1.0);
+  }
+`;
+
+const PLAIN_VERTEX = `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+// Soft drop shadow under a cover in its row; fades out as it flies off.
+const COVER_SHADOW_FRAGMENT = `
+  uniform vec2 uQuad;
+  uniform vec2 uSize;
+  uniform float uOpacity;
+  varying vec2 vUv;
+  ${ROUNDED_BOX}
+  void main() {
+    vec2 p = (vUv - 0.5) * uQuad;
+    float d = roundedBox(p - vec2(0.0, -12.0), uSize * 0.5 - vec2(4.0, 6.0), 10.0);
+    float a = 1.0 - smoothstep(-18.0, 18.0, d);
+    gl_FragColor = vec4(0.0, 0.0, 0.0, a * 0.32 * uOpacity);
+  }
+`;
+
+// Perspective floor grid the globe stands on, turning with it like a turntable.
+const GRID_FRAGMENT = `
+  uniform vec2 uRes;
+  uniform float uEye;
+  uniform float uCell;
+  uniform float uAngle;
+  uniform vec3 uColor;
+  uniform float uOpacity;
+  varying vec2 vUv;
+  void main() {
+    vec2 p = (vUv - 0.5) * uRes;
+    float s = p.x / (uRes.x * 0.5);
+    float below = -p.y - uRes.y * 0.035 * s * s;
+    if (below <= 0.5) discard;
+    float focal = uRes.x;
+    float depth = uEye * focal / below;
+    vec2 floorPos = vec2(p.x * uEye / below, depth - focal);
+    float c = cos(uAngle);
+    float sn = sin(uAngle);
+    floorPos = mat2(c, -sn, sn, c) * floorPos;
+    vec2 g = floorPos / uCell;
+    vec2 w = fwidth(g);
+    vec2 d = abs(fract(g - 0.5) - 0.5) / max(w, vec2(1e-4));
+    float line = 1.0 - min(min(d.x, d.y), 1.0);
+    float dense = smoothstep(0.15, 0.6, max(w.x, w.y));
+    float even = clamp((w.x + w.y) * 1.2, 0.0, 1.0) * 0.22;
+    float a = mix(line, even, dense);
+    a *= smoothstep(0.0, uRes.y * 0.14, below);
+    gl_FragColor = vec4(uColor, a * uOpacity);
+  }
+`;
+
+// Round, soft-edged spot: the globe's grey haze and its floor shadows.
+const SPOT_FRAGMENT = `
+  uniform vec3 uColor;
+  uniform float uOpacity;
+  uniform float uInner;
+  varying vec2 vUv;
+  void main() {
+    float r = length(vUv - 0.5) * 2.0;
+    float a = 1.0 - smoothstep(uInner, 1.0, r);
+    gl_FragColor = vec4(uColor, a * uOpacity);
+  }
+`;
+
+const BUILDING_VERTEX = `
+  varying vec3 vNormal;
+  varying float vWorldY;
+  void main() {
+    vNormal = normalize(normalMatrix * normal);
+    vWorldY = (modelMatrix * vec4(position, 1.0)).y;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+// Untextured light-grey "clay model" shading, with white haze near the horizon
+// so the building bases melt into the fading floor grid.
+const BUILDING_FRAGMENT = `
+  uniform vec3 uColor;
+  uniform float uOpacity;
+  uniform vec2 uHaze;
+  uniform float uHazeAmt;
+  varying vec3 vNormal;
+  varying float vWorldY;
+  void main() {
+    vec3 n = normalize(vNormal);
+    vec3 L = normalize(vec3(-0.45, 0.8, 0.55));
+    float diffuse = max(dot(n, L), 0.0);
+    vec3 col = uColor * (0.82 + 0.18 * diffuse);
+    float haze = 1.0 - smoothstep(uHaze.x, uHaze.y, vWorldY);
+    col = mix(col, vec3(1.0), haze * uHazeAmt);
+    gl_FragColor = vec4(col, uOpacity);
+  }
+`;
+
+const smooth = (t) => {
+  const c = Math.min(1, Math.max(0, t));
+  return c * c * (3 - 2 * c);
+};
+
+// Covers per band in proportion to weights, adding up to total (largest remainder).
+function share(total, weights, min) {
+  const sum = weights.reduce((a, b) => a + b, 0);
+  const exact = weights.map((w) => (w / sum) * total);
+  const counts = exact.map((e) => Math.max(min, Math.floor(e)));
+  let left = total - counts.reduce((a, b) => a + b, 0);
+  const byRemainder = exact.map((e, j) => ({ j, r: e - Math.floor(e) })).sort((a, b) => b.r - a.r);
+  for (let k = 0; left > 0; k = (k + 1) % weights.length, left--) counts[byRemainder[k].j]++;
+  for (let k = 0, guard = 0; left < 0 && guard < 1000; k = (k + 1) % weights.length, guard++) {
+    const j = byRemainder[weights.length - 1 - k].j;
+    if (counts[j] > min) { counts[j]--; left++; }
+  }
+  return counts;
+}
+
+// Spreads `total` covers over the whole sphere in equal-height latitude bands,
+// north to south, west to east.
+function globeTiles(total) {
+  const idealH = Math.sqrt((4 * Math.PI) / total / COVER_ASPECT);
+  const bandCount = Math.max(4, Math.round(Math.PI / idealH));
+  const bandH = Math.PI / bandCount;
+  const edges = Array.from({ length: bandCount }, (_, j) => ({
+    top: Math.PI / 2 - j * bandH,
+    bottom: Math.PI / 2 - (j + 1) * bandH,
+  }));
+  const area = edges.map((e) => Math.sin(e.top) - Math.sin(e.bottom));
+  const capShare = (area[0] / area.reduce((a, b) => a + b, 0)) * total;
+  const capCount = Math.max(MIN_CAP_COVERS, Math.round(capShare * 1.5));
+  const counts = [capCount, ...share(total - capCount * 2, area.slice(1, -1), 3), capCount];
+  const tiles = [];
+  edges.forEach((edge, j) => {
+    const n = counts[j];
+    for (let i = 0; i < n; i++) {
+      tiles.push({
+        lon: ((i + (j % 2) * 0.5) / n) * Math.PI * 2,
+        lonWidth: (Math.PI * 2) / n,
+        latFrom: edge.bottom,
+        latTo: edge.top,
+      });
+    }
+  });
+  return tiles;
+}
+
+function computeLayout(width, height) {
+  const coverH = Math.max(40, (height - EDGE_PAD * 2 - ROW_GAP * (LP.rows.length - 1)) / LP.rows.length);
+  const coverW = coverH * COVER_ASPECT;
+  const spacing = coverW + COVER_GAP;
+  const count = Math.max(LP.perRow, Math.ceil((width + spacing * 3) / spacing));
+  return {
+    width,
+    height,
+    coverW,
+    coverH,
+    spacing,
+    count,
+    trackLength: count * spacing,
+    rowY: LP.rows.map((_, r) => height / 2 - EDGE_PAD - coverH / 2 - r * (coverH + ROW_GAP)),
+    globeRadius: Math.min(width, height) * GLOBE_SIZE,
+    tiles: globeTiles(count * LP.rows.length),
+  };
+}
+
+const spot = (color, inner) => new THREE.ShaderMaterial({
+  vertexShader: PLAIN_VERTEX,
+  fragmentShader: SPOT_FRAGMENT,
+  transparent: true,
+  depthWrite: false,
+  uniforms: {
+    uColor: { value: new THREE.Color(color) },
+    uOpacity: { value: 0 },
+    uInner: { value: inner },
+  },
+});
+
+async function start() {
+  const container = document.getElementById('gl');
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  // Image colours pass through untouched.
+  renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+  renderer.setClearColor(0x000000, 0);
+  container.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 4000);
+  camera.position.z = 2000;
+
+  const loader = new THREE.TextureLoader();
+  loader.setCrossOrigin('anonymous');
+  const textures = await Promise.all(LP.covers.map((url) => loader.loadAsync(url)));
+  const anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  for (const t of textures) {
+    t.colorSpace = THREE.NoColorSpace;
+    t.anisotropy = anisotropy;
+    t.needsUpdate = true;
+  }
+
+  const coverGeometry = new THREE.PlaneGeometry(1, 1, 24, 24);
+  const quadGeometry = new THREE.PlaneGeometry(1, 1);
+
+  // Uniforms every cover shares, updated once per frame.
+  const globe = {
+    uGlobeCenter: { value: new THREE.Vector3() },
+    uGlobeRadius: { value: 1 },
+    uGlobeRot: { value: new THREE.Matrix3() },
+    uLift: { value: 0 },
+  };
+
+  const gridMaterial = new THREE.ShaderMaterial({
+    vertexShader: PLAIN_VERTEX,
+    fragmentShader: GRID_FRAGMENT,
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      uRes: { value: new THREE.Vector2(1, 1) },
+      uEye: { value: 1 },
+      uCell: { value: 60 },
+      uAngle: { value: 0 },
+      uColor: { value: new THREE.Color(GRID_COLOR) },
+      uOpacity: { value: 0 },
+    },
+  });
+  const grid = new THREE.Mesh(quadGeometry, gridMaterial);
+  const glow = new THREE.Mesh(quadGeometry, spot('#8a8f98', 0.5));
+  const floorShadow = new THREE.Mesh(quadGeometry, spot('#000000', 0.0));
+  const contactShadow = new THREE.Mesh(quadGeometry, spot('#000000', 0.3));
+  for (const m of [grid, glow, floorShadow, contactShadow]) {
+    m.frustumCulled = false;
+    scene.add(m);
+  }
+
+  // Covers (and their row shadows), rebuilt when the number per row changes.
+  const coverGroup = new THREE.Group();
+  scene.add(coverGroup);
+  let layout = null;
+  let slots = [];
+
+  // Light-grey 3D city behind the globe: four depth rows (dense mid-rises far back,
+  // towers with setbacks / spires / a tapered supertall, residential slabs, then houses).
+  // Hidden while the covers are in rows; fades in as the globe forms. Bases follow the
+  // floor grid's horizon curve.
+  const GEO = {
+    box: new THREE.BoxGeometry(1, 1, 1),
+    cyl: new THREE.CylinderGeometry(0.5, 0.5, 1, 16),
+    rod: new THREE.CylinderGeometry(0.5, 0.5, 1, 6),
+    taper: new THREE.CylinderGeometry(0.5 * 0.42, 0.5, 1, 4).rotateY(Math.PI / 4),
+    gable: (() => {
+      const sh = new THREE.Shape();
+      sh.moveTo(-0.53, 0); sh.lineTo(0.53, 0); sh.lineTo(0, 0.45); sh.closePath();
+      return new THREE.ExtrudeGeometry(sh, { depth: 1.08, bevelEnabled: false }).translate(0, 0, -0.54);
+    })(),
+    saw: (() => {
+      const sh = new THREE.Shape();
+      sh.moveTo(-0.5, 0); sh.lineTo(0.5, 0); sh.lineTo(0.5, 0.55); sh.closePath();
+      return new THREE.ExtrudeGeometry(sh, { depth: 1.0, bevelEnabled: false }).translate(0, 0, -0.5);
+    })(),
+  };
+  const cityGroup = new THREE.Group();
+  scene.add(cityGroup);
+  const cityFade = { value: 0 };
+  const cityHaze = { value: new THREE.Vector2(0, 1) };
+  let cityRows = [];
+  let cityMats = [];
+
+  const WIDE = { slab: 1.6, warehouse: 1.4 };
+  const ROW_SPECS = [
+    { z: 3.2, shade: 0xeceef2, yOff: -0.02, speed: 6, haze: 0.7, gap: [-0.15, 0.05], shadow: 0.10, w: [20, 40], h: [70, 200],
+      types: [['box', 4], ['setback', 2], ['crown', 2], ['spire', 1], ['slab', 1], ['cyl', 1]] },
+    { z: 2.8, shade: 0xe2e5e9, yOff: -0.035, speed: 9, haze: 0.55, gap: [-0.1, 0.12], shadow: 0.14, w: [30, 52], h: [130, 260], landmark: 950,
+      types: [['setback', 3], ['spire', 2], ['twin', 1], ['cyl', 1], ['crown', 2], ['box', 2]] },
+    { z: 2.4, shade: 0xe7e9ed, yOff: -0.052, speed: 12, haze: 0.4, gap: [-0.12, 0.08], shadow: 0.17, w: [34, 62], h: [55, 140],
+      types: [['slab', 3], ['box', 3], ['crown', 1], ['cyl', 1], ['setback', 1]] },
+    { z: 2.0, shade: 0xe6e8ec, yOff: -0.07, speed: 16, haze: 0.06, gap: [-0.05, 0.08], shadow: 0.2, w: [40, 70], h: [18, 40],
+      types: [['factory', 3], ['warehouse', 3], ['stack', 2], ['tank', 2]] },
+  ];
+
+  function rng(seed) {
+    return () => {
+      seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function addMesh(u, geo, mat, sx, sy, sz, x, y, z) {
+    const m = new THREE.Mesh(geo, mat);
+    m.scale.set(sx, sy, sz);
+    m.position.set(x, y, z);
+    m.frustumCulled = false;
+    u.add(m);
+  }
+
+  function makeBuilding(type, w, h, mat) {
+    const u = new THREE.Group();
+    const d = w * 0.8;
+    switch (type) {
+      case 'house':
+        addMesh(u, GEO.box, mat, w, h, d, 0, h / 2, 0);
+        addMesh(u, GEO.gable, mat, w, w, d, 0, h, 0);
+        break;
+      case 'setback': {
+        let y = 0;
+        [[1, 0.55], [0.78, 0.28], [0.55, 0.17]].forEach(([fw, fh]) => {
+          const hh = h * fh;
+          addMesh(u, GEO.box, mat, w * fw, hh, d * fw, 0, y + hh / 2, 0);
+          y += hh;
+        });
+        break;
+      }
+      case 'spire':
+        addMesh(u, GEO.box, mat, w, h * 0.8, d, 0, h * 0.4, 0);
+        addMesh(u, GEO.box, mat, w * 0.6, h * 0.06, d * 0.6, 0, h * 0.83, 0);
+        addMesh(u, GEO.rod, mat, w * 0.08, h * 0.2, w * 0.08, 0, h * 0.96, 0);
+        break;
+      case 'taper': {
+        const k = w / 0.7071;
+        addMesh(u, GEO.taper, mat, k, h * 0.92, k, 0, h * 0.46, 0);
+        addMesh(u, GEO.rod, mat, w * 0.06, h * 0.12, w * 0.06, 0, h * 0.98, 0);
+        break;
+      }
+      case 'twin': {
+        const h2 = h * 0.82;
+        addMesh(u, GEO.box, mat, w * 0.45, h, d * 0.7, -w * 0.28, h / 2, 0);
+        addMesh(u, GEO.box, mat, w * 0.45, h2, d * 0.7, w * 0.28, h2 / 2, 0);
+        addMesh(u, GEO.box, mat, w, h * 0.1, d * 0.8, 0, h * 0.05, 0);
+        break;
+      }
+      case 'cyl':
+        addMesh(u, GEO.cyl, mat, w, h, w, 0, h / 2, 0);
+        addMesh(u, GEO.cyl, mat, w * 0.7, h * 0.06, w * 0.7, 0, h * 1.03, 0);
+        break;
+      case 'slab':
+        addMesh(u, GEO.box, mat, w * 1.6, h, d * 0.6, 0, h / 2, 0);
+        addMesh(u, GEO.box, mat, w * 0.4, h * 0.08, d * 0.4, w * 0.3, h * 1.04, 0);
+        break;
+      case 'crown':
+        addMesh(u, GEO.box, mat, w, h * 0.86, d, 0, h * 0.43, 0);
+        addMesh(u, GEO.box, mat, w * 0.8, h * 0.07, d * 0.8, 0, h * 0.895, 0);
+        addMesh(u, GEO.box, mat, w * 0.5, h * 0.07, d * 0.5, 0, h * 0.965, 0);
+        break;
+      case 'factory': {
+        addMesh(u, GEO.box, mat, w, h, d, 0, h / 2, 0);
+        const n = 4, sw = w / n;
+        for (let i = 0; i < n; i++) addMesh(u, GEO.saw, mat, sw, sw, d, -w / 2 + (i + 0.5) * sw, h, 0);
+        addMesh(u, GEO.rod, mat, w * 0.07, h * 2.4, w * 0.07, w * 0.38, h * 1.2, -d * 0.25);
+        break;
+      }
+      case 'warehouse':
+        addMesh(u, GEO.box, mat, w * 1.4, h, d, 0, h / 2, 0);
+        addMesh(u, GEO.gable, mat, w * 1.4, w * 0.35, d, 0, h, 0);
+        addMesh(u, GEO.box, mat, w * 0.3, h * 0.55, d * 0.15, -w * 0.35, h * 0.275, d * 0.55);
+        break;
+      case 'stack':
+        addMesh(u, GEO.box, mat, w, h * 0.9, d, 0, h * 0.45, 0);
+        addMesh(u, GEO.box, mat, w * 0.55, h * 0.35, d * 0.7, w * 0.15, h * 1.07, 0);
+        addMesh(u, GEO.rod, mat, w * 0.12, h * 2.8, w * 0.12, -w * 0.3, h * 1.4, 0);
+        addMesh(u, GEO.rod, mat, w * 0.1, h * 2.2, w * 0.1, -w * 0.08, h * 1.1, -d * 0.2);
+        addMesh(u, GEO.cyl, mat, w * 0.16, h * 0.08, w * 0.16, -w * 0.3, h * 2.8, 0);
+        break;
+      case 'tank': {
+        const tw = w * 0.38, th = h * 0.95;
+        [-0.32, 0, 0.32].forEach((p, i) => {
+          const hh = th * (i === 1 ? 1 : 0.85);
+          addMesh(u, GEO.cyl, mat, tw, hh, tw, w * p, hh / 2, 0);
+          addMesh(u, GEO.cyl, mat, tw * 0.7, h * 0.08, tw * 0.7, w * p, hh + h * 0.04, 0);
+        });
+        addMesh(u, GEO.box, mat, w, h * 0.06, w * 0.08, 0, th * 0.6, tw * 0.5);
+        break;
+      }
+      default:
+        addMesh(u, GEO.box, mat, w, h, d, 0, h / 2, 0);
+    }
+    u.rotation.set(0.18, 0, 0);
+    return u;
+  }
+
+  function buildCityRow(spec, idx) {
+    const R = layout.globeRadius;
+    const s = R / 260;
+    const rand = rng(1234 + idx * 977);
+    const pick = () => {
+      const total = spec.types.reduce((a, t) => a + t[1], 0);
+      let r = rand() * total;
+      for (const [t, wgt] of spec.types) { if ((r -= wgt) < 0) return t; }
+      return spec.types[0][0];
+    };
+    const lerp = (a, b) => a + (b - a) * rand();
+    const target = Math.max(layout.width, 1400) / s;
+    const items = [];
+    let x = 0;
+    let nextLandmark = spec.landmark ? spec.landmark * 0.4 : Infinity;
+    while (x < target) {
+      let type, w, h;
+      if (x >= nextLandmark) {
+        type = 'taper'; w = 48; h = 345; nextLandmark += spec.landmark;
+      } else {
+        type = pick(); w = lerp(spec.w[0], spec.w[1]); h = lerp(spec.h[0], spec.h[1]);
+      }
+      const span = w * (WIDE[type] || 1);
+      items.push({ type, w, h, x: x + span / 2 });
+      x += span * (1 + lerp(spec.gap[0], spec.gap[1]));
+    }
+    const width = x * s;
+    const g = new THREE.Group();
+    cityGroup.add(g);
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: BUILDING_VERTEX,
+      fragmentShader: BUILDING_FRAGMENT,
+      transparent: true,
+      uniforms: {
+        uColor: { value: new THREE.Color(spec.shade) },
+        uOpacity: cityFade,
+        uHaze: cityHaze,
+        uHazeAmt: { value: spec.haze },
+      },
+    });
+    cityMats.push(mat);
+    // Soft ground shadow under each building; they overlap into one soft band.
+    const shadowMat = spot('#2a2f38', 0.0);
+    cityMats.push(shadowMat);
+    const units = [];
+    for (let copy = 0; copy < 2; copy++) {
+      for (const it of items) {
+        const u = makeBuilding(it.type, it.w * s, it.h * s, mat);
+        u.position.set(it.x * s + copy * width - width / 2, 0, -R * spec.z);
+        u.userData.w = it.w * (WIDE[it.type] || 1) * s;
+        const sh = new THREE.Mesh(quadGeometry, shadowMat);
+        sh.frustumCulled = false;
+        g.add(sh);
+        u.userData.shadow = sh;
+        g.add(u);
+        units.push(u);
+      }
+    }
+    return { group: g, units, width, speed: spec.speed * s, yOff: spec.yOff, offset: 0, shadowMat, shadowStrength: spec.shadow, R };
+  }
+
+  function buildCity() {
+    for (const m of cityMats) m.dispose();
+    cityGroup.clear();
+    cityMats = [];
+    const prev = cityRows.map((r) => r.offset);
+    cityRows = ROW_SPECS.map((spec, i) => buildCityRow(spec, i));
+    cityRows.forEach((r, i) => { r.offset = (prev[i] || 0) % r.width; });
+  }
+
+  function buildCovers() {
+    for (const s of slots) {
+      s.cover.material.dispose();
+      s.shadow.material.dispose();
+    }
+    coverGroup.clear();
+    slots = [];
+    LP.rows.forEach((row, r) => {
+      for (let i = 0; i < layout.count; i++) {
+        // Slot k (row by row) takes globe tile k (north to south).
+        const tile = layout.tiles[slots.length];
+        const cover = new THREE.Mesh(coverGeometry, new THREE.ShaderMaterial({
+          vertexShader: COVER_VERTEX,
+          fragmentShader: COVER_FRAGMENT,
+          side: THREE.DoubleSide,
+          uniforms: {
+            ...globe,
+            uMap: { value: textures[(row.offset + i) % textures.length] },
+            uRowPos: { value: new THREE.Vector3() },
+            uSize: { value: new THREE.Vector2(1, 1) },
+            uLon: { value: tile.lon },
+            uLonWidth: { value: tile.lonWidth },
+            uLat: { value: new THREE.Vector2(tile.latFrom, tile.latTo) },
+            uGather: { value: 0 },
+            uCorner: { value: COVER_RADIUS },
+          },
+        }));
+        const shadow = new THREE.Mesh(quadGeometry, new THREE.ShaderMaterial({
+          vertexShader: PLAIN_VERTEX,
+          fragmentShader: COVER_SHADOW_FRAGMENT,
+          transparent: true,
+          depthWrite: false,
+          uniforms: {
+            uQuad: { value: new THREE.Vector2(1, 1) },
+            uSize: { value: new THREE.Vector2(1, 1) },
+            uOpacity: { value: 1 },
+          },
+        }));
+        cover.frustumCulled = false;
+        shadow.frustumCulled = false;
+        coverGroup.add(shadow, cover);
+        slots.push({ row: r, index: i, cover, shadow });
+      }
+    });
+  }
+
+  function resize() {
+    const width = container.clientWidth || window.innerWidth;
+    const height = container.clientHeight || window.innerHeight;
+    renderer.setSize(width, height, false);
+    camera.left = -width / 2;
+    camera.right = width / 2;
+    camera.top = height / 2;
+    camera.bottom = -height / 2;
+    camera.updateProjectionMatrix();
+    const next = computeLayout(width, height);
+    const rebuild = !layout || next.count !== layout.count;
+    layout = next;
+    if (rebuild) buildCovers();
+    buildCity();
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  // Pointer, tracked on the window because the logo and button sit above the canvas.
+  const pointer = { x: 0, y: 0, active: false, lastMove: -Infinity };
+  const move = (e) => {
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointer.x = e.clientX - rect.left - rect.width / 2;
+    pointer.y = rect.height / 2 - (e.clientY - rect.top);
+    pointer.active = true;
+    pointer.lastMove = performance.now();
+  };
+  const leave = () => { pointer.active = false; };
+  window.addEventListener('pointermove', move, { passive: true });
+  window.addEventListener('pointerdown', move, { passive: true });
+  window.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') leave(); }, { passive: true });
+  window.addEventListener('pointercancel', leave, { passive: true });
+  window.addEventListener('blur', leave);
+  document.documentElement.addEventListener('mouseleave', leave);
+
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Touch screens have no hover to form the globe, so it forms by itself there.
+  const touchOnly = window.matchMedia('(hover: none)').matches;
+  const rowOffsets = LP.rows.map(() => 0);
+  const tilt = new THREE.Vector2();
+  const euler = new THREE.Euler();
+  const rotation = new THREE.Matrix4();
+  const spinMatrix = new THREE.Matrix4();
+  let gather = 0; // 0 = covers in rows, 1 = globe assembled
+  let spin = 0;
+  let assembled = false;
+  let announced = false;
+  let last = performance.now();
+
+  function frame(now) {
+    const dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    const { width, height, coverW, coverH, spacing, trackLength: L, rowY, globeRadius: R } = layout;
+    const motion = reducedMotion ? 0 : 1;
+    const p = pointer;
+
+    // Gather while the mouse is moving or resting on the globe; release the
+    // covers back to their rows after a short idle.
+    const onGlobe = p.active && Math.hypot(p.x, p.y) < R * 1.1;
+    const moving = p.active && now - p.lastMove < IDLE_BEFORE_RELEASE;
+    const target = moving || onGlobe || touchOnly ? 1 : 0;
+    const rate = target > gather ? 1 / ASSEMBLE_SECONDS : 1 / RELEASE_SECONDS;
+    gather = Math.min(1, Math.max(0, gather + Math.sign(target - gather) * rate * dt));
+    const G = gather;
+    // Tell the page when the globe has fully formed (logo card and button appear then).
+    if ((G >= 1) !== assembled) {
+      assembled = G >= 1;
+      document.documentElement.dataset.globe = assembled ? 'assembled' : 'forming';
+    }
+    spin = G === 0 ? 0 : spin + dt * GLOBE_SPIN * G * motion;
+
+    // Spin, tip slightly toward the viewer, and turn a little toward the pointer.
+    const ease = 1 - Math.exp(-dt * 4);
+    const tx = p.active ? Math.max(-1, Math.min(1, p.y / (height / 2))) * 0.2 : 0;
+    const ty = p.active ? Math.max(-1, Math.min(1, p.x / (width / 2))) * 0.45 : 0;
+    tilt.x += (tx - tilt.x) * ease;
+    tilt.y += (ty - tilt.y) * ease;
+    euler.set((0.15 + tilt.x) * G, tilt.y * G, 0);
+    rotation.makeRotationFromEuler(euler);
+    rotation.multiply(spinMatrix.makeRotationY(spin));
+    globe.uGlobeRot.value.setFromMatrix4(rotation);
+    globe.uGlobeRadius.value = R;
+    globe.uLift.value = R * 0.55;
+
+    LP.rows.forEach((row, r) => {
+      rowOffsets[r] += row.dir * ((LP.perRow * spacing) / row.dur) * dt * motion;
+    });
+
+    const quadW = coverW + 120;
+    const quadH = coverH + 120;
+    for (const s of slots) {
+      const along = s.index * spacing + rowOffsets[s.row];
+      const x = ((((along + L / 2) % L) + L) % L) - L / 2;
+      const y = rowY[s.row];
+      // Covers near the middle arrive first and leave last.
+      const order = Math.min(1, Math.hypot(x / (width / 2), y / (height / 2)) / 1.6);
+      const g = smooth((G - order * 0.45) / 0.55);
+      const u = s.cover.material.uniforms;
+      u.uRowPos.value.set(x, y, 0);
+      u.uSize.value.set(coverW, coverH);
+      u.uGather.value = g;
+      const su = s.shadow.material.uniforms;
+      su.uQuad.value.set(quadW, quadH);
+      su.uSize.value.set(coverW, coverH);
+      su.uOpacity.value = 1 - smooth(g / 0.15);
+      s.shadow.position.set(x, y, -R - 20);
+      s.shadow.scale.set(quadW, quadH, 1);
+      s.shadow.visible = g < 0.15;
+    }
+
+    const grown = smooth((G - 0.15) / 0.6);
+    grid.visible = grown > 0.001;
+    grid.scale.set(width, height, 1);
+    grid.position.set(0, 0, -R - 40);
+    gridMaterial.uniforms.uRes.value.set(width, height);
+    gridMaterial.uniforms.uEye.value = R;
+    gridMaterial.uniforms.uCell.value = R * 0.35;
+    gridMaterial.uniforms.uAngle.value = spin;
+    gridMaterial.uniforms.uOpacity.value = GRID_OPACITY * grown;
+    glow.scale.set(R * 2.9, R * 2.9, 1);
+    glow.position.set(0, 0, -R - 25);
+    glow.material.uniforms.uOpacity.value = 0.25 * grown;
+    floorShadow.scale.set(R * 2.6, R * 0.6, 1);
+    floorShadow.position.set(0, -R * 1.0, -R - 15);
+    floorShadow.material.uniforms.uOpacity.value = 0.28 * grown;
+    contactShadow.scale.set(R * 1.25, R * 0.2, 1);
+    contactShadow.position.set(0, -R * 0.99, -R - 12);
+    contactShadow.material.uniforms.uOpacity.value = 0.6 * grown;
+
+    // City behind the globe: fades in with the globe, drifts slowly left, and keeps each
+    // building's base on the floor grid's horizon (which curves down toward the sides).
+    cityFade.value = grown;
+    cityGroup.visible = grown > 0.001;
+    cityHaze.value.set(-height * 0.1, height * 0.12);
+    for (const row of cityRows) {
+      row.offset = (row.offset + row.speed * dt * motion) % row.width;
+      row.group.position.x = -row.offset;
+      row.shadowMat.uniforms.uOpacity.value = row.shadowStrength * grown;
+      for (const u of row.units) {
+        // Sit each building on a floor-grid depth line (same curve as the grid), and turn
+        // and shrink it toward the sides so the skyline wraps around the round floor.
+        const xs = Math.max(-1.4, Math.min(1.4, (u.position.x - row.offset) / (width / 2)));
+        const k = Math.max(0.7, 1 - 0.2 * xs * xs);
+        u.position.y = -0.035 * height * xs * xs * (1 + 1.2 * (1 - k)) + row.yOff * height;
+        // One-point perspective: left side shows right faces, right side shows left faces.
+        u.rotation.y = xs * 0.7;
+        u.scale.setScalar(k);
+        const sh = u.userData.shadow;
+        const sw = u.userData.w * k;
+        sh.position.set(u.position.x + sw * 0.35, u.position.y - height * 0.006, u.position.z + row.R * 0.05);
+        sh.scale.set(sw * 2.6, sw * 0.6, 1);
+      }
+    }
+
+    renderer.render(scene, camera);
+    if (!announced) {
+      announced = true;
+      LP.ready();
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+if (LP && LP.webgl) {
+  start().catch((err) => {
+    console.error('Cover globe could not start:', err);
+    LP.fail();
+  });
+}
+</script>
+
+</body>
+</html>
