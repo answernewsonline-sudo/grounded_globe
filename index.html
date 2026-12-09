@@ -934,5 +934,16 @@ if (LP && LP.webgl) {
 }
 </script>
 
+<script>
+// When embedded as a popup on the navy site, tell the parent to dismiss
+// the overlay instead of navigating this iframe to its own URL.
+document.querySelector('.enter').addEventListener('click', function (e) {
+  if (window.self !== window.top) {
+    e.preventDefault();
+    window.parent.postMessage('enter-site', 'https://<navy-site-domain>');
+  }
+});
+</script>
+
 </body>
 </html>
