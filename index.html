@@ -69,7 +69,7 @@ html[data-globe="assembled"] .content,html[data-globe="none"] .content,.content:
     <img src="img/logo-online.svg" alt="Answer News Industrial Online News" width="7861" height="3594" decoding="async" draggable="false">
   </div>
   <div class="content">
-    <a class="enter" href="www.answernews.online/index.html">
+    <a class="enter" href="https://www.answernews.online/">
       Enter site
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
     </a>
@@ -937,10 +937,15 @@ if (LP && LP.webgl) {
 <script>
 // When embedded as a popup on the navy site, tell the parent to dismiss
 // the overlay instead of navigating this iframe to its own URL.
+// '*' is used because the message carries no sensitive data — just a
+// trigger string — so a target-origin mismatch can't silently swallow it.
+// If this page is NOT embedded (direct visit, or the parent listener
+// isn't installed), the href above still takes the visitor to the
+// homepage directly, so the button always does something.
 document.querySelector('.enter').addEventListener('click', function (e) {
   if (window.self !== window.top) {
     e.preventDefault();
-    window.parent.postMessage('enter-site', 'https://<navy-site-domain>');
+    window.parent.postMessage('enter-site', '*');
   }
 });
 </script>
